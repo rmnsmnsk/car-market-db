@@ -1,0 +1,113 @@
+digraph CarMarketER {
+  graph [
+    label="Авторынок — ER-диаграмма",
+    labelloc=t,
+    fontsize=22,
+    fontname="DejaVu Sans",
+    rankdir=LR,
+    splines=polyline,
+    nodesep=0.45,
+    ranksep=1.15,
+    pad=0.25,
+    bgcolor="white"
+  ];
+
+  node [
+    shape=record,
+    style="rounded,filled",
+    color="#475569",
+    fillcolor="#f8fafc",
+    fontcolor="#0f172a",
+    fontname="DejaVu Sans",
+    fontsize=10,
+    margin="0.08,0.05"
+  ];
+
+  edge [
+    color="#64748b",
+    fontcolor="#334155",
+    fontname="DejaVu Sans",
+    fontsize=9,
+    arrowsize=0.75,
+    dir=both,
+    arrowtail=teetee,
+    arrowhead=crow
+  ];
+
+  subgraph cluster_catalog {
+    label="Каталог автомобилей";
+    color="#bfdbfe";
+    style="rounded";
+
+    brands [label="{brands|PK brand_id : bigint\lname : varchar UNIQUE\l}", fillcolor="#eff6ff"];
+    car_types [label="{car_types|PK type_id : bigint\lname : varchar UNIQUE\lbase_equipment : text\lmin_price : numeric\lmax_price : numeric\l}", fillcolor="#eff6ff"];
+    car_models [label="{car_models|PK model_id : bigint\lFK brand_id : bigint\lFK type_id : bigint\lname : varchar\l}", fillcolor="#eff6ff"];
+    model_versions [label="{model_versions|PK version_id : bigint\lFK model_id : bigint\lversion_name : varchar\lrelease_year : smallint\lhorsepower : smallint\lengine_volume : numeric\lfuel_type : enum\ltransmission_type : enum\ldrive_type : enum\lbase_price : numeric\l}", fillcolor="#eff6ff"];
+  }
+
+  subgraph cluster_options {
+    label="Цвета и комплектации";
+    color="#c7d2fe";
+    style="rounded";
+
+    colors [label="{colors|PK color_id : bigint\lname : varchar UNIQUE\l}", fillcolor="#eef2ff"];
+    trims [label="{trims|PK trim_id : bigint\lname : varchar\ldescription : text\l}", fillcolor="#eef2ff"];
+    version_colors [label="{version_colors|PK, FK version_id : bigint\lPK, FK color_id : bigint\lprice_modifier : numeric\l}", fillcolor="#eef2ff"];
+    version_trims [label="{version_trims|PK, FK version_id : bigint\lPK, FK trim_id : bigint\lprice_modifier : numeric\l}", fillcolor="#eef2ff"];
+  }
+
+  subgraph cluster_dealers {
+    label="Автосалоны и предложения";
+    color="#bbf7d0";
+    style="rounded";
+
+    dealerships [label="{dealerships|PK dealership_id : bigint\lname : varchar\lcity : varchar\laddress : varchar\lrating : numeric\l}", fillcolor="#f0fdf4"];
+    dealership_brands [label="{dealership_brands|PK, FK dealership_id : bigint\lPK, FK brand_id : bigint\l}", fillcolor="#f0fdf4"];
+    new_car_offers [label="{new_car_offers|PK offer_id : bigint\lFK dealership_id : bigint\lFK version_id : bigint\lFK trim_id : bigint\lFK color_id : bigint\lfinal_price : numeric\llisted_at : timestamptz\lstatus : enum\l}", fillcolor="#f0fdf4"];
+  }
+
+  subgraph cluster_used {
+    label="Вторичный рынок";
+    color="#fed7aa";
+    style="rounded";
+
+    used_cars [label="{used_cars|PK used_car_id : bigint\lFK dealership_id : bigint\lFK version_id : bigint\lFK trim_id : bigint\lFK color_id : bigint\lmanufacture_year : smallint\lcurrent_price : numeric\lmileage : integer\lowner_count : smallint\lcondition_rating : smallint\llisted_at : timestamptz\lstatus : enum\l}", fillcolor="#fff7ed"];
+    used_price_history [label="{used_price_history|PK price_history_id : bigint\lFK used_car_id : bigint\lchanged_at : timestamptz\lprice : numeric\lreason : text\l}", fillcolor="#fff7ed"];
+  }
+
+  subgraph cluster_sales {
+    label="Покупатели и продажи";
+    color="#e9d5ff";
+    style="rounded";
+
+    buyers [label="{buyers|PK buyer_id : bigint\lname : varchar\lphone : varchar\l}", fillcolor="#faf5ff"];
+    sales [label="{sales|PK sale_id : bigint\lFK buyer_id : bigint\lFK new_offer_id : bigint NULL\lFK used_car_id : bigint NULL\lsale_type : enum\lsold_at : timestamptz\lsale_price : numeric\lCHECK: указан ровно один автомобиль\l}", fillcolor="#faf5ff"];
+  }
+
+  brands -> car_models;
+  car_types -> car_models;
+  car_models -> model_versions;
+
+  model_versions -> version_colors;
+  colors -> version_colors;
+  model_versions -> version_trims;
+  trims -> version_trims;
+
+  dealerships -> dealership_brands;
+  brands -> dealership_brands;
+
+  dealerships -> new_car_offers;
+  model_versions -> new_car_offers;
+  trims -> new_car_offers;
+  colors -> new_car_offers;
+
+  dealerships -> used_cars;
+  model_versions -> used_cars;
+  trims -> used_cars;
+  colors -> used_cars;
+  used_cars -> used_price_history;
+
+  buyers -> sales;
+  new_car_offers -> sales [arrowhead=odot, xlabel="0..1"];
+  used_cars -> sales [arrowhead=odot, xlabel="0..1"];
+}
