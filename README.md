@@ -19,6 +19,12 @@ docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /app/db/deploy.sql'
 ```
 
+Проверка схемы, объёма данных и функциональности участника 1:
+
+```bash
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /app/tests/001_schema_tests.sql'
+```
+
 Остановка PostgreSQL:
 
 ```bash
