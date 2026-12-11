@@ -12,4 +12,4 @@ FROM used_cars uc
 JOIN model_versions mv ON uc.version_id = mv.version_id
 JOIN car_models cm ON mv.model_id = cm.model_id
 JOIN brands b ON cm.brand_id = b.brand_id
-WHERE uc.current_price < mv.base_price * 0.8;
+WHERE ROUND((mv.base_price - uc.current_price) / mv.base_price * 100, 2) > 20;

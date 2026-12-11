@@ -15,8 +15,9 @@ BEGIN;
 
 \ir routines/001_sale_validation_function.sql
 \ir routines/002_sale_validation_procedure.sql
-\ir routines/003_sale_validation_trigger.sql
-\ir routines/004_adjust_stale_prices.sql
-\ir routines/005_new_version_discount_trigger.sql
+\ir routines/003_help_client.sql
+\ir routines/004_check_before_sale_trigger.sql
+\ir routines/005_change_price.sql
+\ir routines/006_new_version_discount_trigger.sql
 
 COMMIT;

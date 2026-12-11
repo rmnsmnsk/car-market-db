@@ -1,32 +1,32 @@
+\set ON_ERROR_STOP on
+
 SET search_path TO car_market, public;
 
-CREATE OR REPLACE VIEW price_drop_dynamics_view AS
-WITH car_metrics AS (
-    SELECT 
-        b.name AS brand_name,
-        cm.name AS model_name,
-        mv.base_price,
-        uc.current_price,
-        uc.mileage,
-        GREATEST(EXTRACT(YEAR FROM CURRENT_DATE) - uc.manufacture_year, 1) AS age_years,
-        ((mv.base_price - uc.current_price) / mv.base_price) * 100 AS loss_percent
-    FROM used_cars uc
-    JOIN model_versions mv ON mv.version_id = uc.version_id
-    JOIN car_models cm ON cm.model_id = mv.model_id
-    JOIN brands b ON b.brand_id = cm.brand_id
-    WHERE mv.base_price > 0
+CREATE OR REPLACE PROCEDURE check_used_car_sale_procedure(
+    p_used_car_id BIGINT,
+    p_proposed_price NUMERIC
 )
-SELECT 
-    brand_name AS "Марка",
-    model_name AS "Модель",
-    ROUND(AVG(base_price), 2) AS "Средняя цена новой",
-    ROUND(AVG(current_price), 2) AS "Средняя цена б/у",
-    ROUND(AVG(age_years), 1) AS "Средний возраст (лет)",
-    ROUND(AVG(mileage), 0) AS "Средний пробег (км)",
-    ROUND(AVG(loss_percent / age_years), 2) AS "Потеря цены в год (%)",
-    ROUND(AVG( (loss_percent / GREATEST(mileage, 1000)) * 1000 ), 2) AS "Потеря цены на 1000 км (%)"
-FROM car_metrics
-GROUP BY brand_name, 
-    model_name
-ORDER BY 
-    ROUND(AVG(loss_percent / age_years), 2) DESC;
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_can_sell BOOLEAN;
+    v_reason TEXT;
+BEGIN
+    SELECT can_sell, reason
+    INTO v_can_sell, v_reason
+    FROM check_used_car_sale(p_used_car_id, p_proposed_price);
+
+    IF v_can_sell THEN
+        RAISE NOTICE 'можно: %', v_reason;
+    ELSE
+        RAISE NOTICE 'нельзя: %', v_reason;
+    END IF;
+END;
+$$;
+
+COMMENT ON PROCEDURE check_used_car_sale_procedure(BIGINT, NUMERIC) IS
+    'Печатает вердикт по продаже б/у автомобиля и причину отказа';
+
+-- Примеры вызова:
+-- CALL check_used_car_sale_procedure(302, 2817280.01);
+-- CALL check_used_car_sale_procedure(307, 4530116.80);
